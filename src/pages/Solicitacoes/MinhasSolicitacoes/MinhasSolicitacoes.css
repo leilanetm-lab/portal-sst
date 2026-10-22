@@ -9,3 +9,55 @@
     box-shadow:0 8px 20px rgba(0,0,0,.08);
 
 }
+
+.minhasSolicitacoesCategorias{
+
+    display:flex;
+
+    gap:12px;
+
+    margin:22px 0;
+
+    border-bottom:1px solid #e5e7eb;
+
+}
+
+.minhasSolicitacoesCategorias button{
+
+    padding:12px 18px;
+
+    border:0;
+
+    border-bottom:3px solid transparent;
+
+    background:transparent;
+
+    color:#394867;
+
+    font-size:16px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+}
+
+.minhasSolicitacoesCategorias button.ativo{
+
+    border-bottom-color:#f57c00;
+
+    color:#b84d00;
+
+}
+
+@media (max-width:600px){
+
+    .minhasSolicitacoesCategorias button{
+
+        flex:1;
+
+        padding:12px 8px;
+
+    }
+
+}

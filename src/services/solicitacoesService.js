@@ -802,6 +802,13 @@ export async function atualizarAcompanhamentoCliente(
         throw new Error("Este acompanhamento pertence ao ciclo anterior e não pode mais ser alterado.");
     }
 
+    if (
+        dadosAtuais.clienteExigePostagem === false &&
+        dadosAtuais.status === "Concluído"
+    ) {
+        throw new Error("A solicitação já foi concluída e a resposta negativa não pode ser alterada.");
+    }
+
     const payload = {
         clienteExigePostagem,
         dataRespostaPostagem:
@@ -1048,14 +1055,17 @@ export async function concluirAcompanhamentoCliente(
             .trim()
             .toLowerCase();
 
+    const clienteNaoExigePostagem =
+        dadosAcompanhamento.clienteExigePostagem === false;
+
     const dataAprovacao =
         dadosAcompanhamento.dataAprovacaoCliente;
 
-    if (statusAprovacao !== "aprovado") {
+    if (!clienteNaoExigePostagem && statusAprovacao !== "aprovado") {
         throw new Error("A solicitação só pode ser concluída quando o cliente aprovou.");
     }
 
-    if (!dataAprovacao) {
+    if (!clienteNaoExigePostagem && !dataAprovacao) {
         throw new Error("Informe a data da aprovação do cliente antes de concluir.");
     }
 
@@ -1078,48 +1088,63 @@ export async function concluirAcompanhamentoCliente(
         throw new Error("Esta solicitação já possui uma Correção relacionada. A nova análise deve ser realizada na solicitação vinculada.");
     }
 
-    const historicoPortalCliente =
-        Array.isArray(
-            dadosAtuais.historicoPortalCliente
-        )
-            ? [
-                ...dadosAtuais.historicoPortalCliente
-            ]
-            : [];
+    const payloadConclusao = {
+        clienteExigePostagem: clienteNaoExigePostagem
+            ? false
+            : true,
+        dataRespostaPostagem: clienteNaoExigePostagem
+            ? Timestamp.now()
+            : dadosAtuais.dataRespostaPostagem || null,
+        concluidaEm: serverTimestamp(),
+        status: "Concluído",
+        etapaWorkflow: 5
+    };
 
-    const jaTemAprovacaoHistorico =
-        historicoPortalCliente.some(
-            (evento) =>
-                evento?.tipo === "aprovacao"
-        );
+    if (clienteNaoExigePostagem) {
+        Object.assign(payloadConclusao, {
+            dataPostagemCliente: null,
+            statusAprovacaoCliente: null,
+            dataAguardandoRetorno: null,
+            dataAprovacaoCliente: null,
+            dataReprovacaoCliente: null,
+            motivoReprovacaoCliente: null
+        });
+    }
+    else {
+        const historicoPortalCliente =
+            Array.isArray(
+                dadosAtuais.historicoPortalCliente
+            )
+                ? [
+                    ...dadosAtuais.historicoPortalCliente
+                ]
+                : [];
 
-    if (
-        !jaTemAprovacaoHistorico
-    ) {
-        historicoPortalCliente.push({
-            tipo:
-                "aprovacao",
-            data:
-                Timestamp.now(),
-            motivo:
-                ""
+        const jaTemAprovacaoHistorico =
+            historicoPortalCliente.some(
+                (evento) =>
+                    evento?.tipo === "aprovacao"
+            );
+
+        if (!jaTemAprovacaoHistorico) {
+            historicoPortalCliente.push({
+                tipo: "aprovacao",
+                data: Timestamp.now(),
+                motivo: ""
+            });
+        }
+
+        Object.assign(payloadConclusao, {
+            statusAprovacaoCliente: "aprovado",
+            dataAprovacaoCliente:
+                Timestamp.fromDate(new Date(dataAprovacao)),
+            historicoPortalCliente
         });
     }
 
     await updateDoc(
         referencia,
-        {
-            statusAprovacaoCliente: "aprovado",
-            dataAprovacaoCliente:
-                Timestamp.fromDate(new Date(dataAprovacao)),
-            concluidaEm:
-                serverTimestamp(),
-            status:
-                "Concluído",
-            etapaWorkflow:
-                5,
-            historicoPortalCliente
-        }
+        payloadConclusao
     );
 
     const protocolo =
@@ -1138,7 +1163,9 @@ export async function concluirAcompanhamentoCliente(
         titulo:
             "Solicitação concluída",
         mensagem:
-            `A solicitação ${protocolo || ""} foi concluída após aprovação do cliente.`,
+            clienteNaoExigePostagem
+                ? `A solicitação ${protocolo || ""} foi concluída sem exigência de postagem em plataforma do cliente.`
+                : `A solicitação ${protocolo || ""} foi concluída após aprovação do cliente.`,
         tipo:
             "conclusao",
         eventoId:
@@ -1152,7 +1179,9 @@ export async function concluirAcompanhamentoCliente(
         titulo:
             "Solicitação concluída",
         mensagem:
-            `A solicitação ${protocolo || ""} foi concluída com aprovação do cliente.`,
+            clienteNaoExigePostagem
+                ? `A solicitação ${protocolo || ""} foi concluída sem exigência de postagem em plataforma do cliente.`
+                : `A solicitação ${protocolo || ""} foi concluída com aprovação do cliente.`,
         tipo:
             "conclusao",
         utNumero,
@@ -1279,8 +1308,12 @@ export async function anexarDocumento(
     let etapaWorkflow =
         dados.etapaWorkflow;
 
+    const conclusaoSemPostagemConfirmada =
+        dados.clienteExigePostagem === false &&
+        dados.status === "Concluído";
 
     if (
+        !conclusaoSemPostagemConfirmada &&
         tipo === "pgr"
     ) {
 
@@ -1294,6 +1327,7 @@ export async function anexarDocumento(
 
 
     if (
+        !conclusaoSemPostagemConfirmada &&
         tipo === "pcmso"
     ) {
 

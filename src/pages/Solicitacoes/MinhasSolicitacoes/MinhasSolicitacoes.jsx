@@ -19,11 +19,33 @@ import {
 
 import "./MinhasSolicitacoes.css";
 
+function obterDataCriacao(valor) {
+
+    const data =
+        valor?.toDate
+            ? valor.toDate()
+            : new Date(valor || 0);
+
+    const timestamp =
+        data.getTime();
+
+    return Number.isNaN(timestamp)
+        ? 0
+        : timestamp;
+
+}
+
 
 function MinhasSolicitacoes() {
 
     const [solicitacoes, setSolicitacoes] =
         useState([]);
+
+    const [perfilUsuario, setPerfilUsuario] =
+        useState("");
+
+    const [categoriaAdministrador, setCategoriaAdministrador] =
+        useState("andamento");
 
     const [carregando, setCarregando] =
         useState(true);
@@ -51,10 +73,13 @@ function MinhasSolicitacoes() {
             onAuthStateChanged(
                 auth,
                 async (usuario) => {
+                    let perfilIdentificado = "";
 
                     if (!usuario) {
 
                         setSolicitacoes([]);
+
+                        setPerfilUsuario("");
 
                         setCarregando(false);
 
@@ -99,6 +124,30 @@ function MinhasSolicitacoes() {
 
                         const dadosUsuario =
                             usuarioDoc.data();
+
+                        perfilIdentificado =
+                            dadosUsuario.perfil || "";
+
+                        const ehAdministrador =
+                            perfilIdentificado === "ADMIN";
+
+                        setPerfilUsuario(
+                            perfilIdentificado
+                        );
+
+                        if (ehAdministrador) {
+                            const todas =
+                                await listarSolicitacoes();
+
+                            setSolicitacoes(
+                                [...todas].sort((a, b) =>
+                                    obterDataCriacao(b.criadoEm) -
+                                    obterDataCriacao(a.criadoEm)
+                                )
+                            );
+
+                            return;
+                        }
 
 
                         console.log(
@@ -293,7 +342,9 @@ function MinhasSolicitacoes() {
 
 
                         setErro(
-                            "Não foi possível carregar as solicitações da sua Unidade de Trabalho."
+                            perfilIdentificado === "ADMIN"
+                                ? "Não foi possível carregar as solicitações."
+                                : "Não foi possível carregar as solicitações da sua Unidade de Trabalho."
                         );
 
                     }
@@ -395,6 +446,18 @@ function MinhasSolicitacoes() {
 
     }
 
+    const ehAdministrador =
+        perfilUsuario === "ADMIN";
+
+    const solicitacoesDaCategoria =
+        ehAdministrador
+            ? solicitacoes.filter((item) =>
+                categoriaAdministrador === "concluidas"
+                    ? item.status === "Concluído"
+                    : item.status !== "Concluído"
+            )
+            : solicitacoes;
+
 
     /* =====================================================
        CARREGANDO
@@ -469,36 +532,84 @@ function MinhasSolicitacoes() {
 
                 📄 Minhas Solicitações
                 {" "}
-                ({solicitacoes.length})
+                ({solicitacoesDaCategoria.length})
 
             </h2>
 
-
-            <p>
-
-                Unidade de Trabalho:
-                {" "}
-
-                <strong>
-                    {nomeUT}
-                </strong>
-
-                {" "}
-
-                (
-                {numeroUT}
+            {
+                ehAdministrador && (
+                    <div
+                        className="minhasSolicitacoesCategorias"
+                        role="tablist"
+                        aria-label="Categorias de solicitações"
+                    >
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={categoriaAdministrador === "andamento"}
+                            className={categoriaAdministrador === "andamento" ? "ativo" : ""}
+                            onClick={() => setCategoriaAdministrador("andamento")}
+                        >
+                            Em andamento
+                            {" "}
+                            ({
+                                solicitacoes.filter(
+                                    (item) => item.status !== "Concluído"
+                                ).length
+                            })
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={categoriaAdministrador === "concluidas"}
+                            className={categoriaAdministrador === "concluidas" ? "ativo" : ""}
+                            onClick={() => setCategoriaAdministrador("concluidas")}
+                        >
+                            Concluídas
+                            {" "}
+                            ({
+                                solicitacoes.filter(
+                                    (item) => item.status === "Concluído"
+                                ).length
+                            })
+                        </button>
+                    </div>
                 )
+            }
 
-            </p>
+            {
+                !ehAdministrador && (
+                    <p>
+
+                        Unidade de Trabalho:
+                        {" "}
+
+                        <strong>
+                            {nomeUT}
+                        </strong>
+
+                        {" "}
+
+                        (
+                        {numeroUT}
+                        )
+
+                    </p>
+                )
+            }
 
 
-            {solicitacoes.length === 0 ? (
+            {solicitacoesDaCategoria.length === 0 ? (
 
                 <div className="mensagem">
 
-                    Você ainda não possui
-                    solicitações cadastradas
-                    para sua Unidade de Trabalho.
+                    {
+                        ehAdministrador
+                            ? categoriaAdministrador === "concluidas"
+                                ? "Não há solicitações concluídas."
+                                : "Não há solicitações em andamento."
+                            : "Você ainda não possui solicitações cadastradas para sua Unidade de Trabalho."
+                    }
 
                 </div>
 
@@ -543,7 +654,7 @@ function MinhasSolicitacoes() {
 
                     <tbody>
 
-                        {solicitacoes.map(
+                        {solicitacoesDaCategoria.map(
                             (item) => (
 
                                 <tr

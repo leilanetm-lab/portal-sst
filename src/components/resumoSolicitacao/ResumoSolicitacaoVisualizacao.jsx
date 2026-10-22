@@ -365,6 +365,9 @@ function ResumoSolicitacaoVisualizacao({
         motivoReprovacaoCliente: ""
     });
 
+    const [confirmacaoSemPostagemAberta, setConfirmacaoSemPostagemAberta] = useState(false);
+    const [salvandoConclusaoSemPostagem, setSalvandoConclusaoSemPostagem] = useState(false);
+
     useEffect(() => {
 
         const clienteExigePostagem =
@@ -527,6 +530,10 @@ function ResumoSolicitacaoVisualizacao({
         (
             Boolean(dadosSolicitacaoCompleta?.concluidaEm) ||
             (
+                dadosSolicitacaoCompleta?.clienteExigePostagem === false &&
+                dadosSolicitacaoCompleta?.status === "Concluído"
+            ) ||
+            (
                 statusAprovacaoClienteNormalizado === "aprovado" &&
                 Boolean(dadosSolicitacaoCompleta?.dataAprovacaoCliente)
             )
@@ -628,6 +635,41 @@ function ResumoSolicitacaoVisualizacao({
             clienteExigePostagem:
                 acompanhamentoCliente.clienteExigePostagem
         });
+
+    }
+
+    async function confirmarConclusaoSemPostagem() {
+
+        if (salvandoConclusaoSemPostagem || !onConcluirAcompanhamentoCliente) {
+            return;
+        }
+
+        setSalvandoConclusaoSemPostagem(true);
+
+        try {
+            const conclusaoSalva = await onConcluirAcompanhamentoCliente({
+                ...acompanhamentoCliente,
+                clienteExigePostagem: false,
+                dataRespostaPostagem: new Date().toISOString()
+            });
+
+            if (conclusaoSalva) {
+                setAcompanhamentoCliente((estado) => ({
+                    ...estado,
+                    clienteExigePostagem: false,
+                    statusAprovacaoCliente: "",
+                    dataPostagemCliente: "",
+                    dataAguardandoRetorno: "",
+                    dataAprovacaoCliente: "",
+                    dataReprovacaoCliente: "",
+                    motivoReprovacaoCliente: ""
+                }));
+                setConfirmacaoSemPostagemAberta(false);
+            }
+        }
+        finally {
+            setSalvandoConclusaoSemPostagem(false);
+        }
 
     }
 
@@ -2027,16 +2069,7 @@ function ResumoSolicitacaoVisualizacao({
                                                     name="clienteExigePostagem"
                                                     checked={acompanhamentoCliente.clienteExigePostagem === false}
                                                     disabled={solicitacaoConcluida || acompanhamentoClienteSomenteLeitura}
-                                                    onChange={() => setAcompanhamentoCliente((estado) => ({
-                                                        ...estado,
-                                                        clienteExigePostagem: false,
-                                                        dataPostagemCliente: "",
-                                                        dataAguardandoRetorno: "",
-                                                        statusAprovacaoCliente: "",
-                                                        dataAprovacaoCliente: "",
-                                                        dataReprovacaoCliente: "",
-                                                        motivoReprovacaoCliente: ""
-                                                    }))}
+                                                    onChange={() => setConfirmacaoSemPostagemAberta(true)}
                                                 />
                                                 <span>Não</span>
                                             </label>
@@ -2047,8 +2080,64 @@ function ResumoSolicitacaoVisualizacao({
 
                                     {
                                         acompanhamentoCliente.clienteExigePostagem === false && (
-                                            <div className="mensagemAcompanhamentoSucesso">
-                                                ✅ Não existe postagem em plataforma específica do cliente.
+                                            <>
+                                                <div className="mensagemAcompanhamentoSucesso">
+                                                    ✅ Não existe postagem em plataforma específica do cliente.
+                                                </div>
+                                                {
+                                                    !solicitacaoConcluida && (
+                                                        <div className="acoesResumo acompanhamentoAcoes">
+                                                            <button
+                                                                type="button"
+                                                                className="salvar"
+                                                                onClick={() => setConfirmacaoSemPostagemAberta(true)}
+                                                            >
+                                                                Confirmar ausência de postagem e concluir
+                                                            </button>
+                                                        </div>
+                                                    )
+                                                }
+                                            </>
+                                        )
+                                    }
+
+                                    {
+                                        confirmacaoSemPostagemAberta && (
+                                            <div className="confirmacaoConclusaoOverlay">
+                                                <section
+                                                    className="confirmacaoConclusaoModal"
+                                                    role="alertdialog"
+                                                    aria-modal="true"
+                                                    aria-labelledby="confirmacaoSemPostagemTitulo"
+                                                    aria-describedby="confirmacaoSemPostagemDescricao"
+                                                >
+                                                    <h3 id="confirmacaoSemPostagemTitulo">
+                                                        Confirmar conclusão
+                                                    </h3>
+                                                    <p id="confirmacaoSemPostagemDescricao">
+                                                        Tem certeza de que não existe postagem dos documentos em uma plataforma específica do cliente?
+                                                    </p>
+                                                    <div className="acoesConfirmacaoConclusao">
+                                                        <button
+                                                            type="button"
+                                                            className="cancelar"
+                                                            disabled={salvandoConclusaoSemPostagem}
+                                                            onClick={() => setConfirmacaoSemPostagemAberta(false)}
+                                                        >
+                                                            Cancelar
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="salvar"
+                                                            disabled={salvandoConclusaoSemPostagem}
+                                                            onClick={confirmarConclusaoSemPostagem}
+                                                        >
+                                                            {salvandoConclusaoSemPostagem
+                                                                ? "Salvando..."
+                                                                : "Sim, confirmar"}
+                                                        </button>
+                                                    </div>
+                                                </section>
                                             </div>
                                         )
                                     }

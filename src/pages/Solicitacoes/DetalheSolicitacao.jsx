@@ -443,6 +443,8 @@ function DetalheSolicitacao() {
                 "Solicitação concluída com sucesso."
             );
 
+            return true;
+
         }
         catch (erro) {
 
@@ -452,9 +454,10 @@ function DetalheSolicitacao() {
             );
 
             alert(
-                erro?.message ||
-                "Erro ao concluir solicitação."
+                `Não foi possível salvar e concluir a solicitação. ${erro?.message || "Tente novamente."}`
             );
+
+            return false;
 
         }
 
