@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import fisicos from "./dadosRiscos/fisicos";
-import quimicos from "./dadosRiscos/quimicos";
-import biologicos from "./dadosRiscos/biologicos";
-import acidentes from "./dadosRiscos/acidentes";
-import ergonomicos from "./dadosRiscos/ergonomicos";
+import { listarRiscosPorCategoria } from "./categoriasRisco";
 
 function normalizar(texto = "") {
 
@@ -34,37 +30,10 @@ function AutocompleteRisco({
 
     const listaRef = useRef(null);
 
-    const lista = useMemo(() => {
-
-        switch (categoria) {
-
-            case "fisicos":
-
-                return fisicos;
-
-            case "quimicos":
-
-                return quimicos;
-
-            case "biologicos":
-
-                return biologicos;
-
-            case "acidente":
-
-                return acidentes;
-
-            case "ergonomico":
-
-                return ergonomicos;
-
-            default:
-
-                return [];
-
-        }
-
-    }, [categoria]);
+    const lista = useMemo(
+        () => listarRiscosPorCategoria(categoria),
+        [categoria]
+    );
 
     const resultados = useMemo(() => {
 

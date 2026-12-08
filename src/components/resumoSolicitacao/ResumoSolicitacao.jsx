@@ -1092,11 +1092,14 @@ function ResumoSolicitacao({
 
                             >
 
-                                ☣ Inventário de Riscos
+                                {funcao.operacaoRisco === "exclusao"
+                                    ? "Solicitação de EXCLUSÃO DE RISCO"
+                                    : "☣ Inventário de Riscos"}
 
                             </div>
 
 
+                            {funcao.operacaoRisco !== "exclusao" && (
                             <div className="painelIndicadoresResumo">
 
 
@@ -1169,6 +1172,7 @@ function ResumoSolicitacao({
 
 
                             </div>
+                            )}
 
 
                             {
@@ -1222,11 +1226,9 @@ function ResumoSolicitacao({
 
                                                                     <small>
 
-                                                                        RISCO{" "}
-                                                                        {
-                                                                            indiceRisco +
-                                                                            1
-                                                                        }
+                                                                        {item.operacao === "exclusao"
+                                                                            ? "EXCLUSÃO DE RISCO"
+                                                                            : `RISCO ${indiceRisco + 1}`}
 
                                                                     </small>
 
@@ -1251,7 +1253,7 @@ function ResumoSolicitacao({
                                                                 >
 
                                                                     {
-                                                                        item.categoria
+                                                                        item.categoriaNome || item.categoria
                                                                     }
 
                                                                 </span>
@@ -1260,7 +1262,19 @@ function ResumoSolicitacao({
                                                             </div>
 
 
-                                                            <div className="dadosResumoRisco">
+                                                            {item.operacao === "exclusao" && (
+                                                                <div className="dadosResumoRisco">
+                                                                    <div className="linhaInteira">
+                                                                        <label>Justificativa da exclusão</label>
+                                                                        <p>{item.justificativaExclusao}</p>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            <div
+                                                                className="dadosResumoRisco"
+                                                                style={item.operacao === "exclusao" ? { display: "none" } : undefined}
+                                                            >
 
 
                                                                 <div>
@@ -1400,7 +1414,9 @@ function ResumoSolicitacao({
 
                                                                             <span className="statusOk">
 
-                                                                                ✔ Cadastro Completo
+                                                                                {item.operacao === "exclusao"
+                                                                                    ? "✔ Justificativa informada"
+                                                                                    : "✔ Cadastro Completo"}
 
                                                                             </span>
 

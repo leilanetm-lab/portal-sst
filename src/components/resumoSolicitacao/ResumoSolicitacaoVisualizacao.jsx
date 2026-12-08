@@ -1611,11 +1611,14 @@ function ResumoSolicitacaoVisualizacao({
                                 }}
                             >
 
-                                ☣ Inventário de Riscos
+                                {funcao.operacaoRisco === "exclusao"
+                                    ? "Solicitação de EXCLUSÃO DE RISCO"
+                                    : "☣ Inventário de Riscos"}
 
                             </div>
 
 
+                            {funcao.operacaoRisco !== "exclusao" && (
                             <div className="painelIndicadoresResumo">
 
 
@@ -1688,6 +1691,7 @@ function ResumoSolicitacaoVisualizacao({
 
 
                             </div>
+                            )}
 
 
                             {
@@ -1730,9 +1734,9 @@ function ResumoSolicitacaoVisualizacao({
                                                                 <div>
 
                                                                     <small>
-                                                                        RISCO {
-                                                                            indiceRisco + 1
-                                                                        }
+                                                                        {item.operacao === "exclusao"
+                                                                            ? "EXCLUSÃO DE RISCO"
+                                                                            : `RISCO ${indiceRisco + 1}`}
                                                                     </small>
 
                                                                     <h3>
@@ -1749,7 +1753,7 @@ function ResumoSolicitacaoVisualizacao({
                                                                 >
 
                                                                     {
-                                                                        item.categoria
+                                                                        item.categoriaNome || item.categoria
                                                                     }
 
                                                                 </span>
@@ -1759,6 +1763,13 @@ function ResumoSolicitacaoVisualizacao({
 
                                                             <div className="dadosResumoRisco">
 
+
+                                                                {item.operacao === "exclusao" ? (
+                                                                    <div className="linhaInteira">
+                                                                        <label>Justificativa da exclusão</label>
+                                                                        <p>{item.justificativaExclusao}</p>
+                                                                    </div>
+                                                                ) : <>
 
                                                                 <div>
 
@@ -1840,6 +1851,8 @@ function ResumoSolicitacaoVisualizacao({
 
                                                                 </div>
 
+                                                                </>}
+
 
                                                             </div>
 
@@ -1853,7 +1866,9 @@ function ResumoSolicitacaoVisualizacao({
 
                                                                             <span className="statusOk">
 
-                                                                                ✔ Cadastro Completo
+                                                                                {item.operacao === "exclusao"
+                                                                                    ? "✔ Justificativa informada"
+                                                                                    : "✔ Cadastro Completo"}
 
                                                                             </span>
 

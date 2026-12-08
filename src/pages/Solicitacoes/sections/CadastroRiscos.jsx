@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import AutocompleteRisco from "./cadastroRiscos/AutocompleteRisco";
+import { categoriasRisco, listarRiscosPorCategoria } from "./cadastroRiscos/categoriasRisco";
 import PainelResumoRiscos from "./cadastroRiscos/PainelResumoRiscos";
 import ListaRiscos from "./cadastroRiscos/ListaRiscos";
 import FuncoesCadastradas from "./cadastroRiscos/FuncoesCadastradas";
@@ -24,6 +25,30 @@ function CadastroRiscos({
     const [categoria, setCategoria] = useState("");
 
     const [risco, setRisco] = useState("");
+
+    const [operacao, setOperacao] = useState(
+        dadosFuncao.operacaoRisco ||
+        ((dadosFuncao.riscos || []).some((item) => item.operacao === "exclusao")
+            ? "exclusao"
+            : (dadosFuncao.riscos || []).length > 0
+                ? "adicionar"
+                : "")
+    );
+
+    const riscosCatalogo = listarRiscosPorCategoria(categoria);
+
+    function selecionarOperacao(novaOperacao) {
+        if (operacao && operacao !== novaOperacao && (dadosFuncao.riscos || []).length > 0) {
+            alert("Remova os itens já informados antes de trocar a operação.");
+            return;
+        }
+
+        setOperacao(novaOperacao);
+        setDadosFuncao((atual) => ({
+            ...atual,
+            operacaoRisco: novaOperacao
+        }));
+    }
 
 
     /* ============================
@@ -226,6 +251,66 @@ function CadastroRiscos({
     }
 
 
+    function adicionarExclusao() {
+        const riscoSelecionado = risco.trim();
+
+        if (!categoria || !riscoSelecionado.trim()) {
+            alert("Selecione uma categoria e informe o risco a ser excluído.");
+            return;
+        }
+
+        if ((dadosFuncao.riscos || []).some((item) =>
+            item.operacao === "exclusao" &&
+            item.categoria === categoria &&
+            item.risco.toLocaleLowerCase() === riscoSelecionado.trim().toLocaleLowerCase()
+        )) {
+            alert("Este risco já foi incluído na lista de exclusões.");
+            return;
+        }
+
+        setDadosFuncao((atual) => ({
+            ...atual,
+            operacaoRisco: "exclusao",
+            riscos: [
+                ...(atual.riscos || []),
+                {
+                    categoria,
+                    categoriaNome: categoriasRisco.find((item) => item.id === categoria)?.singular || categoria,
+                    risco: riscoSelecionado.trim(),
+                    operacao: "exclusao",
+                    justificativaExclusao: "",
+                    valido: false
+                }
+            ]
+        }));
+
+        setRisco("");
+    }
+
+
+    function atualizarJustificativa(index, justificativaExclusao) {
+        const lista = [...(dadosFuncao.riscos || [])];
+        lista[index] = {
+            ...lista[index],
+            justificativaExclusao,
+            valido: !!justificativaExclusao.trim()
+        };
+
+        setDadosFuncao({
+            ...dadosFuncao,
+            riscos: lista
+        });
+    }
+
+
+    function removerExclusao(index) {
+        setDadosFuncao({
+            ...dadosFuncao,
+            riscos: (dadosFuncao.riscos || []).filter((_, itemIndex) => itemIndex !== index)
+        });
+    }
+
+
     /* ============================
        SALVAR / ATUALIZAR FUNÇÃO
     ============================ */
@@ -396,6 +481,8 @@ function CadastroRiscos({
 
             riscos: [],
 
+            operacaoRisco: "",
+
             finalizada: false
 
         });
@@ -534,6 +621,29 @@ function CadastroRiscos({
 
     function continuar() {
 
+        if (operacao === "exclusao") {
+            const exclusoes = (dadosFuncao.riscos || []).filter((item) => item.operacao === "exclusao");
+
+            if (exclusoes.length === 0) {
+                alert("Selecione pelo menos um risco para exclusão.");
+                return;
+            }
+
+            if (exclusoes.some((item) => !item.justificativaExclusao?.trim())) {
+                alert("Informe uma justificativa para cada risco selecionado.");
+                return;
+            }
+
+            salvarFuncao();
+            setEtapa(6);
+            return;
+        }
+
+        if (operacao !== "adicionar") {
+            alert("Selecione se deseja adicionar ou excluir riscos.");
+            return;
+        }
+
         if (
             (dadosFuncao.riscos || [])
                 .length === 0
@@ -601,12 +711,41 @@ function CadastroRiscos({
 
             <p className="descricao">
 
-                Cadastre todos os riscos identificados
-                para esta função.
+                {operacao === "exclusao"
+                    ? "Solicite a retirada de riscos do inventário desta função/GHE."
+                    : "Cadastre todos os riscos identificados para esta função."}
 
             </p>
 
 
+            <p className="subtituloRevisao">O que deseja realizar nesta função?</p>
+
+            <div className="cardsRevisao">
+                <label className={`cardRevisao ${operacao === "adicionar" ? "selecionado" : ""}`}>
+                    <input
+                        type="radio"
+                        name="operacaoRisco"
+                        value="adicionar"
+                        checked={operacao === "adicionar"}
+                        onChange={() => selecionarOperacao("adicionar")}
+                    />
+                    <div><h3>Adicionar risco(s)</h3></div>
+                </label>
+
+                <label className={`cardRevisao ${operacao === "exclusao" ? "selecionado" : ""}`}>
+                    <input
+                        type="radio"
+                        name="operacaoRisco"
+                        value="exclusao"
+                        checked={operacao === "exclusao"}
+                        onChange={() => selecionarOperacao("exclusao")}
+                    />
+                    <div><h3>Excluir risco(s)</h3></div>
+                </label>
+            </div>
+
+
+            {operacao === "adicionar" && <>
             <div className="linha">
 
 
@@ -643,39 +782,9 @@ function CadastroRiscos({
                         </option>
 
 
-                        <option value="fisicos">
-
-                            Físicos
-
-                        </option>
-
-
-                        <option value="quimicos">
-
-                            Químicos
-
-                        </option>
-
-
-                        <option value="biologicos">
-
-                            Biológicos
-
-                        </option>
-
-
-                        <option value="acidente">
-
-                            Acidentes
-
-                        </option>
-
-
-                        <option value="ergonomico">
-
-                            Ergonômicos
-
-                        </option>
+                        {categoriasRisco.map((item) => (
+                            <option key={item.id} value={item.id}>{item.plural}</option>
+                        ))}
 
                     </select>
 
@@ -840,6 +949,93 @@ function CadastroRiscos({
 
 
             </div>
+            </>}
+
+
+            {operacao === "exclusao" && <div className="formularioExclusaoRiscos">
+                <div className="linha">
+                    <div className="campo">
+                        <label>Categoria do risco <span className="obrigatorio">*</span></label>
+                        <select
+                            value={categoria}
+                            onChange={(evento) => {
+                                setCategoria(evento.target.value);
+                                setRisco("");
+                            }}
+                        >
+                            <option value="">Selecione...</option>
+                            {categoriasRisco.map((item) => (
+                                <option key={item.id} value={item.id}>{item.singular}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="campo">
+                        <label>Risco a ser excluído <span className="obrigatorio">*</span></label>
+                        <AutocompleteRisco
+                            categoria={categoria}
+                            value={risco}
+                            onChange={setRisco}
+                        />
+                        <small className="riscoManualLabel">
+                            Se não encontrar no catálogo, informe o nome e adicione à lista.
+                        </small>
+                    </div>
+                </div>
+
+                {categoria && riscosCatalogo.length === 0 && (
+                    <p className="avisoSemRiscos">Não há riscos no catálogo desta categoria. Informe o nome manualmente.</p>
+                )}
+
+                <div className="acoesExclusaoRisco">
+                    <button
+                        type="button"
+                        onClick={adicionarExclusao}
+                        disabled={!categoria || !risco.trim()}
+                    >
+                        + Adicionar à lista de exclusão
+                    </button>
+                </div>
+
+                {(dadosFuncao.riscos || []).some((item) => item.operacao === "exclusao") && (
+                    <div className="listaExclusaoRiscos">
+                        {(dadosFuncao.riscos || []).map((item, index) => item.operacao === "exclusao" && (
+                            <article className="itemExclusaoRisco" key={`${item.categoria}-${item.risco}`}>
+                                <div className="cabecalhoExclusaoRisco">
+                                    <div>
+                                        <span>{item.categoria}</span>
+                                        <h3>{item.risco}</h3>
+                                    </div>
+                                    <button type="button" className="removerExclusaoRisco" onClick={() => removerExclusao(index)}>
+                                        Remover
+                                    </button>
+                                </div>
+                                <label>
+                                    Justificativa da exclusão <span className="obrigatorio">*</span>
+                                    <textarea
+                                        rows="3"
+                                        value={item.justificativaExclusao || ""}
+                                        onChange={(evento) => atualizarJustificativa(index, evento.target.value)}
+                                        placeholder="Informe por que este risco deve ser retirado do inventário."
+                                    />
+                                </label>
+                            </article>
+                        ))}
+                    </div>
+                )}
+
+                <div className="rodape">
+                    <button type="button" className="cancelar" onClick={() => setEtapa(4)}>
+                        ← Voltar
+                    </button>
+                    <button type="button" className="salvar" onClick={adicionarNovaFuncao}>
+                        + Adicionar Nova Função
+                    </button>
+                    <button type="button" className="salvar" onClick={continuar}>
+                        Continuar →
+                    </button>
+                </div>
+            </div>}
 
 
         </div>

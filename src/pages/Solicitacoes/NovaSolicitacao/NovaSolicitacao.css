@@ -776,6 +776,124 @@ button:hover{
     padding-bottom:20px;
 
 }
+
+.formularioExclusaoRiscos{
+
+    margin-top:24px;
+
+}
+
+.formularioExclusaoRiscos .linha{
+
+    align-items:flex-start;
+
+}
+
+.avisoSemRiscos{
+
+    margin:10px 0;
+    padding:12px 14px;
+    border-left:4px solid #d97706;
+    background:#fff7ed;
+    color:#7c2d12;
+
+}
+
+.formularioExclusaoRiscos .riscoManualLabel{
+
+    display:block;
+    margin:12px 0 6px;
+    color:#596579;
+    font-size:13px;
+
+}
+
+.acoesExclusaoRisco{
+
+    display:flex;
+    justify-content:flex-start;
+    margin:12px 0 20px;
+
+}
+
+.listaExclusaoRiscos{
+
+    display:grid;
+    gap:14px;
+
+}
+
+.itemExclusaoRisco{
+
+    padding:18px;
+    border:1px solid #d9e0e7;
+    border-radius:8px;
+    background:#fff;
+
+}
+
+.cabecalhoExclusaoRisco{
+
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:16px;
+    margin-bottom:14px;
+
+}
+
+.cabecalhoExclusaoRisco span{
+
+    color:#596579;
+    font-size:12px;
+    text-transform:capitalize;
+
+}
+
+.cabecalhoExclusaoRisco h3{
+
+    margin:4px 0 0;
+    color:#253449;
+
+}
+
+.removerExclusaoRisco{
+
+    width:auto;
+    flex-shrink:0;
+
+}
+
+.itemExclusaoRisco label{
+
+    display:block;
+    font-weight:600;
+
+}
+
+.itemExclusaoRisco textarea{
+
+    display:block;
+    width:100%;
+    margin-top:8px;
+    padding:10px 12px;
+    border:1px solid #aeb8c4;
+    border-radius:6px;
+    resize:vertical;
+    font:inherit;
+
+}
+
+@media (max-width:640px){
+
+    .cabecalhoExclusaoRisco{
+
+        flex-direction:column;
+
+    }
+
+}
+
 /* ==========================================
    Painel Resumo dos Riscos
 ========================================== */
